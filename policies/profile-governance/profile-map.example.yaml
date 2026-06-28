@@ -1,0 +1,20 @@
+# Example profile governance map.
+# Replace names and scopes with your own agent profiles.
+profiles:
+  default:
+    role: general_operator
+    required_skill_bundles: [core, memory-governance, skill-governance]
+    allowed_topics: [general, docs, local_automation]
+    forbidden_topics: [credentials, irreversible_external_side_effects]
+
+  ops:
+    role: maintenance_and_runtime_checks
+    required_skill_bundles: [core, cron, diagnostics]
+    allowed_topics: [audits, reports, service_health]
+    forbidden_topics: [credentials, unapproved_restarts]
+
+  reviewer:
+    role: independent_review
+    required_skill_bundles: [core, review, governance]
+    allowed_topics: [evidence_review, pass_block_decisions]
+    forbidden_topics: [self_approval_of_own_changes]

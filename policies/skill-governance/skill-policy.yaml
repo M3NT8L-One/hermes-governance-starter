@@ -1,0 +1,25 @@
+skill_policy:
+  required_sections:
+    - "## When to Use"
+    - "## Common Pitfalls"
+    - "## Verification Checklist"
+  max_skill_chars: 30000
+  max_description_chars: 1024
+  prefer_references_after_chars: 15000
+  forbidden_patterns:
+    - "api_key"
+    - "password"
+    - "private_key_marker"
+    - "bearer_token_placeholder"
+
+review_rules:
+  low_risk:
+    examples: [typo_fix, wording_clarity, reference_link_fix]
+    reviewer_required: false
+  medium_risk:
+    examples: [procedure_change, tool_command_change, broad_router_change]
+    reviewer_required: true
+  high_risk:
+    examples: [credential_surface, external_send, destructive_cleanup, live_service_restart]
+    reviewer_required: true
+    human_approval_required: true

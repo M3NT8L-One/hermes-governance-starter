@@ -1,0 +1,10 @@
+stale_patterns:
+  - pattern: "\b(today|tonight|currently|right now|temporary|for now)\b"
+    severity: advisory
+    reason: "Time-sensitive wording often becomes stale in durable memory."
+  - pattern: "\b(done|fixed|completed|phase [0-9]+|PR #[0-9]+)\b"
+    severity: advisory
+    reason: "Completed task status usually belongs in reports or session history, not durable memory."
+  - pattern: "\b(api[_-]?key|password|secret|token)\b"
+    severity: high
+    reason: "Secret-like material must not be stored in memory/wiki/reports."

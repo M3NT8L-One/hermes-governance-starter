@@ -1,0 +1,17 @@
+# Example skill governance cron pattern. Adapt paths before use.
+
+jobs:
+  - name: "skill governance audit — local quiet"
+    schedule: "0 */6 * * *"
+    deliver: "local"
+    no_agent: true
+    script: "scripts/skill_governance_audit.py --root ~/.hermes --out ~/.hermes/reports/skill-governance/latest"
+
+  - name: "skill governance maintenance triage — wake gated"
+    schedule: "15 */6 * * *"
+    deliver: "local"
+    prompt: |
+      Read the latest skill governance audit. For material findings, create Kanban cards
+      with risk tier, target path, proposed fix, reviewer requirement, and verification.
+      Do not mutate skills directly unless the card scope authorizes it.
+    skills: [skill-governance-starter, kanban-governance-starter]

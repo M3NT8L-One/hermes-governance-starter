@@ -1,0 +1,16 @@
+# Example Hermes cron pattern. Adapt paths before use.
+
+jobs:
+  - name: "memory governance audit — local quiet"
+    schedule: "30 2 * * *"
+    deliver: "local"
+    no_agent: true
+    script: "scripts/run_governance_checks.py --root ~/.hermes --out ~/.hermes/reports/governance/latest"
+
+  - name: "memory governance triage — wake gated"
+    schedule: "0 3 * * *"
+    deliver: "local"
+    prompt: |
+      Review the latest governance audit reports. If findings require maintenance,
+      summarize them and create or update Kanban remediation cards. Stay quiet on clean runs.
+    skills: [memory-governance-starter, kanban-governance-starter]

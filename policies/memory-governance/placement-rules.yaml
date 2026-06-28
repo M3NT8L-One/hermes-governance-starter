@@ -1,0 +1,25 @@
+# Example placement rules for durable knowledge.
+# Customize for your own Hermes environment.
+placement_rules:
+  stable_preference: active_memory
+  stable_environment_fact: active_memory_or_fact_store
+  long_explanation: wiki_docs
+  reusable_procedure: skill
+  project_authority: project_docs
+  temporary_run_output: reports
+  historical_conversation: session_search
+  credential_material: never_store
+
+active_memory:
+  max_lines: 80
+  max_line_chars: 240
+  discourage_patterns:
+    - "temporary"
+    - "today"
+    - "current run"
+    - "phase complete"
+
+wiki_docs:
+  required_files:
+    - index.md
+  max_page_chars: 20000
