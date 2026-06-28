@@ -31,12 +31,15 @@ The starter skill audit checks for:
 - missing `When to Use`, `Common Pitfalls`, or `Verification Checklist`
 - oversized skill routers that should move details to references
 - secret-looking strings
-- broken local reference links
 
 ## Maintenance flow
 
 1. Audit skills.
-2. Create Kanban cards for findings.
+2. Create Kanban cards for material findings.
 3. Patch the smallest safe surface.
 4. Validate the skill again.
 5. Review risky changes before adoption.
+
+## Router/reference pattern
+
+For large skills, keep `SKILL.md` as a concise router and move long recipes into `references/`. This keeps always-loaded context small while preserving detailed procedures when needed.

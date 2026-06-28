@@ -46,3 +46,14 @@ Use cards when:
 | Kanban | tracking remediation and review |
 | Reviewer | preventing bad fixes from becoming new drift |
 | Reports | proving what changed and why |
+
+## Quiet-success policy
+
+A governance system should not become notification spam. The default posture should be:
+
+```text
+clean run -> write local report, send nothing
+advisory-only run -> write local report, usually send nothing
+medium/high finding -> wake triage or create a card
+repeated failure -> escalate with the report path and exact blocker
+```

@@ -2,7 +2,7 @@
 
 A sanitized starter kit for building governance loops around a Hermes Agent environment.
 
-This repo is intentionally generic. It shows the pattern without shipping private memories, profile state, sessions, credentials, or organization-specific rules.
+This repo is intentionally generic. It shows the pattern without shipping private memories, profile state, sessions, credentials, local databases, or organization-specific rules.
 
 ## What this gives you
 
@@ -30,17 +30,19 @@ The goal is controlled context: small active memory, clean reusable skills, sour
 ## Repository layout
 
 ```text
-docs/             Architecture and operating model
-policies/         Example placement, stale-pattern, and skill policy files
-scripts/          Generic governance audit and triage scripts
+docs/             Architecture, setup, and operating model
+policies/         Example placement, stale-pattern, profile, and skill policies
+scripts/          Generic governance audit, triage, and card-draft scripts
 cron/             Example Hermes cron job definitions/prompts
 kanban/           Board patterns and card templates
-skills/           Starter Hermes skills for memory/skill governance
+skills/           Starter Hermes skills for governance workflows
 examples/         Tiny safe example wiki/memory/skill tree for testing
 .github/          CI validation workflow
 ```
 
 ## Quick start
+
+Requires Python 3.10 or newer. No third-party Python packages are required.
 
 ```bash
 git clone https://github.com/M3NT8L-One/hermes-governance-starter.git
@@ -48,7 +50,17 @@ cd hermes-governance-starter
 python3 scripts/run_governance_checks.py --root examples/sample-hermes-home --out reports/demo
 ```
 
-You should see JSON and Markdown reports under `reports/demo/`.
+You should see JSON and Markdown reports under `reports/demo/`. Review generated reports/card drafts before sharing them; they can contain finding text from your local files. Absolute root/report paths are redacted by default unless you pass `--include-absolute-paths`.
+
+## Reproduce the pattern in your Hermes setup
+
+1. Read `docs/setup-guide.md`.
+2. Copy or adapt the starter skills under `skills/devops/` into your Hermes skill library.
+3. Copy or adapt the policy examples under `policies/`.
+4. Run the read-only checks against a small test folder first.
+5. Point the checks at your Hermes home only after reviewing what they read and where they write reports.
+6. Wire the scripts into Hermes cron using `cron/*.example.yaml` as a template.
+7. Route medium/high findings into a Kanban board using `kanban/` templates.
 
 ## Using with a real Hermes home
 
@@ -82,5 +94,13 @@ Governance should make agent systems safer and more maintainable. It should not 
 4. Triage creates or routes Kanban cards.
 5. Cards are inspected, fixed, reviewed, verified, and closed with evidence.
 6. Durable memory and skills stay small because reports, logs, and temporary findings do not get promoted by accident.
+
+## Validation
+
+```bash
+python3 tests/validate_repo.py
+```
+
+The validator exercises the sample governance checks and scans this repository for obvious secret-like strings.
 
 See `docs/architecture.md` for the full setup.
