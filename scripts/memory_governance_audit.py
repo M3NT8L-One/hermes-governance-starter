@@ -30,11 +30,11 @@ def should_skip(path: Path) -> bool:
     return any(part in SKIP_DIRS for part in path.parts)
 
 
-def read_text(path: Path) -> str:
+def read_text(path: Path) -> tuple[str | None, str | None]:
     try:
-        return path.read_text(encoding="utf-8", errors="replace")
-    except Exception as exc:  # pragma: no cover - defensive for odd filesystems
-        return f"__READ_ERROR__ {exc}"
+        return path.read_text(encoding="utf-8", errors="replace"), None
+    except OSError as exc:  # defensive for odd filesystems/permissions
+        return None, exc.__class__.__name__
 
 
 def memory_files(root: Path) -> Iterable[Path]:
@@ -60,8 +60,13 @@ def finding(surface: str, severity: str, path: str, kind: str, message: str, lin
 def audit_memory(root: Path) -> list[Finding]:
     findings: list[Finding] = []
     for path in memory_files(root):
-        text = read_text(path)
+        text, read_error = read_text(path)
         rel = str(path.relative_to(root))
+        if read_error:
+            findings.append(finding("memory", "medium", rel, "read_error", f"Could not read file: {read_error}"))
+            continue
+        if text is None:
+            continue
         lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
         seen: dict[str, int] = {}
         for idx, line in enumerate(lines, 1):
@@ -92,8 +97,13 @@ def audit_wiki(root: Path) -> list[Finding]:
     existing = {str(p.relative_to(wiki)).removesuffix(".md") for p in md_files}
     existing.update({str(p.relative_to(wiki)) for p in md_files})
     for path in md_files:
-        text = read_text(path)
+        text, read_error = read_text(path)
         rel = str(path.relative_to(root))
+        if read_error:
+            findings.append(finding("wiki", "medium", rel, "read_error", f"Could not read file: {read_error}"))
+            continue
+        if text is None:
+            continue
         for match in re.finditer(r"\[\[([^\]]+)\]\]", text):
             target = match.group(1).split("|")[0].strip().removesuffix(".md")
             if target not in existing:
@@ -133,6 +143,8 @@ def main() -> None:
     ap.add_argument("--include-absolute-paths", action="store_true", help="Write absolute root paths into reports. Defaults to redacted for safer sharing.")
     args = ap.parse_args()
     root = Path(args.root).expanduser().resolve()
+    if not root.exists() or not root.is_dir():
+        ap.error("--root must be an existing directory")
     out = Path(args.out).expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     summary = write_reports(out, root, audit_memory(root) + audit_wiki(root), args.include_absolute_paths)

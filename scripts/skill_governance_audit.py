@@ -23,6 +23,13 @@ def should_skip(path: Path) -> bool:
     return any(part in SKIP_DIRS for part in path.parts)
 
 
+def read_text(path: Path) -> tuple[str | None, str | None]:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace"), None
+    except OSError as exc:
+        return None, exc.__class__.__name__
+
+
 def parse_frontmatter(text: str) -> tuple[dict[str, str] | None, str | None]:
     if not text.startswith("---\n"):
         return None, "missing opening frontmatter delimiter"
@@ -54,12 +61,19 @@ def audit_skills(root: Path) -> tuple[list[Finding], int]:
     skills = skill_files(root)
     for path in skills:
         rel = str(path.relative_to(root))
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text, read_error = read_text(path)
+        if read_error:
+            findings.append(finding("skill", "medium", rel, "read_error", f"Could not read file: {read_error}"))
+            continue
+        if text is None:
+            continue
         fm, err = parse_frontmatter(text)
         if err:
             findings.append(finding("skill", "high", rel, "frontmatter", err))
             continue
-        assert fm is not None
+        if fm is None:
+            findings.append(finding("skill", "high", rel, "frontmatter", "frontmatter parser returned no data"))
+            continue
         name = fm.get("name")
         desc = fm.get("description", "")
         if not name:
@@ -110,6 +124,8 @@ def main() -> None:
     ap.add_argument("--include-absolute-paths", action="store_true", help="Write absolute root paths into reports. Defaults to redacted for safer sharing.")
     args = ap.parse_args()
     root = Path(args.root).expanduser().resolve()
+    if not root.exists() or not root.is_dir():
+        ap.error("--root must be an existing directory")
     out = Path(args.out).expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     findings, skill_count = audit_skills(root)

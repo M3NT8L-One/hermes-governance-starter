@@ -6,6 +6,7 @@ sessions/
 profiles/
 cache/
 __pycache__/
+.ruff_cache/
 *.pyc
 *.sqlite
 *.sqlite3
