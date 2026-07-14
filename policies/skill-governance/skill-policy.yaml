@@ -1,3 +1,5 @@
+schema_version: hermes_skill_governance_policy.v2
+
 skill_policy:
   required_sections:
     - "## When to Use"
@@ -6,20 +8,83 @@ skill_policy:
   max_skill_chars: 30000
   max_description_chars: 1024
   prefer_references_after_chars: 15000
-  forbidden_patterns:
-    - "api_key"
-    - "password"
-    - "private_key_marker"
-    - "bearer_token_placeholder"
+  forbidden_content_classes:
+    - credentials
+    - secret_like_values
+    - private_absolute_paths
+    - session_or_operator_state
+    - generated_receipts_or_reports
+
+stewardship:
+  recurring_owner_count: 1
+  trigger: stable_content_change
+  content_only_manifest: true
+  debounce_seconds: 600
+  retry_seconds: 21600
+  exact_digest_acknowledgment: true
+  clean_acknowledgment_allowed: true
+  exclude_generated_signals:
+    - usage_counters
+    - prompt_snapshots
+    - reports
+    - receipts
+    - archives
+    - backups
+    - caches
+    - sessions
+    - runtime_state
+  recursive_post_turn_skill_or_memory_review: false
+
+audit_and_ecology:
+  deterministic_validation_before_acknowledgment: true
+  broad_ecology_role: recommend_only
+  default_card_creation: false
+  distinguish_acceptance_from_optional_backlog: true
+
+mutation:
+  exact_revision_required: true
+  allowed_root_required: true
+  reject_symlink_targets: true
+  atomic_write: true
+  backup_before_apply: true
+  post_write_digest_verification: true
+  rollback_on_receipt_failure: true
+  receipts_content_free: true
+  absolute_paths_redacted_by_default: true
+  protected_provenance:
+    - bundled
+    - external
+    - upstream
+    - generated
+    - unknown
 
 review_rules:
   low_risk:
     examples: [typo_fix, wording_clarity, reference_link_fix]
-    reviewer_required: false
+    independent_reviewer_required: false
   medium_risk:
     examples: [procedure_change, tool_command_change, broad_router_change]
-    reviewer_required: true
+    independent_reviewer_required: true
   high_risk:
     examples: [credential_surface, external_send, destructive_cleanup, live_service_restart]
-    reviewer_required: true
-    human_approval_required: true
+    independent_reviewer_required: true
+    fresh_human_approval_required: true
+
+retirement:
+  disable_duplicate_schedules_first: true
+  scheduler_tombstone_schema: hermes.retired_entrypoint.v1
+  scheduler_tombstone_exit_code: 0
+  scheduler_tombstone_stdout_json:
+    wakeAgent: false
+    reason: retired_entrypoint
+
+publication:
+  exact_staged_diff_review: true
+  restage_invalidates_review: true
+  exclude:
+    - credentials
+    - private_paths
+    - profile_session_board_route_model_or_cron_identifiers
+    - private_remotes
+    - reports_receipts_archives_state_and_databases
+    - organization_specific_authority

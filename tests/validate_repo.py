@@ -23,6 +23,16 @@ FORBIDDEN = [
 ]
 SKIP_DIRS = {".git", "reports", "state", "logs", "sessions", "profiles", "cache", "__pycache__", ".ruff_cache"}
 REPORT_FORBIDDEN = PATH_LEAK_PATTERNS
+BROAD_CLI_BOUNDARIES = {("scripts/skill_steward.py", "main")}
+
+
+def enclosing_function_name(node: ast.AST, parents: dict[ast.AST, ast.AST]) -> str | None:
+    current = parents.get(node)
+    while current is not None:
+        if isinstance(current, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            return current.name
+        current = parents.get(current)
+    return None
 
 
 def repo_files() -> list[Path]:
@@ -90,12 +100,21 @@ def scan_python_code_flags() -> list[str]:
         except SyntaxError as exc:
             errors.append(f"syntax error in {rel}:{exc.lineno}: {exc.msg}")
             continue
+        parents = {
+            child: parent
+            for parent in ast.walk(tree)
+            for child in ast.iter_child_nodes(parent)
+        }
         for node in ast.walk(tree):
             if isinstance(node, ast.Assert):
                 errors.append(f"assert statement in runtime code at {rel}:{node.lineno}")
             if isinstance(node, ast.ExceptHandler):
                 names = exception_names(node.type)
-                if names & {"<bare>", "Exception", "BaseException"}:
+                boundary = (rel.as_posix(), enclosing_function_name(node, parents))
+                if (
+                    names & {"<bare>", "Exception", "BaseException"}
+                    and boundary not in BROAD_CLI_BOUNDARIES
+                ):
                     errors.append(f"broad exception handler at {rel}:{node.lineno}")
     return errors
 

@@ -1,15 +1,15 @@
 # Hermes Governance Starter
 
-A sanitized starter kit for building governance loops around a Hermes Agent environment.
+A sanitized starter kit for building lean governance loops around a Hermes Agent environment.
 
-This repo is intentionally generic. It shows the pattern without shipping private memories, profile state, sessions, credentials, local databases, or organization-specific rules.
+This repository is intentionally generic. It demonstrates durable patterns without shipping private memories, profile state, sessions, credentials, local databases, routes, board IDs, model policy, or organization-specific authority.
 
 ## What this gives you
 
 - **Memory governance**: keep durable knowledge small, scoped, current, and source-backed.
-- **Skill governance**: keep reusable procedures clean, validated, deduplicated, and maintained.
-- **Cron governance**: run quiet scheduled audits and wake a review loop only when something needs work.
-- **Kanban governance**: turn audit findings into durable cards with risk classification, reviewer gates, and evidence.
+- **Skill governance**: one content-driven steward, exact-digest review, provenance-aware transactional edits, and quiet no-op checks.
+- **Cron governance**: deterministic gates that wake reasoning only when evidence needs attention.
+- **Kanban governance**: an exception queue for genuine multi-step remediation and human decisions—not automatic card spam.
 
 ## Mental model
 
@@ -18,25 +18,23 @@ Memory       = durable knowledge and preferences
 Skills       = reusable action procedures
 Wiki/docs    = source-backed long-form knowledge
 Reports      = temporary evidence from audits and runs
-Crons        = quiet scheduled audits and watchdogs
-Kanban       = durable remediation queue and review trail
+Crons        = quiet checks and change-driven wake gates
+Kanban       = durable exception/remediation queue
 Governance   = placement, hygiene, scope, review, cleanup
 ```
 
-The goal is not one giant agent brain that remembers everything.
-
-The goal is controlled context: small active memory, clean reusable skills, source-backed docs, quiet maintenance loops, and reviewed fixes.
+The goal is controlled context: small active memory, clean reusable skills, source-backed docs, quiet maintenance, and reviewed fixes.
 
 ## Repository layout
 
 ```text
 docs/             Architecture, setup, and operating model
-policies/         Example placement, stale-pattern, profile, and skill policies
-scripts/          Generic governance audit, triage, and card-draft scripts
+policies/         Generic placement, profile, and skill policies
+scripts/          Audits, wake gates, skill steward, and transactional editor
 cron/             Example Hermes cron job definitions/prompts
 kanban/           Board patterns and card templates
 skills/           Starter Hermes skills for governance workflows
-examples/         Tiny safe example wiki/memory/skill tree for testing
+examples/         Tiny safe example tree for testing
 .github/          CI validation workflow
 ```
 
@@ -47,60 +45,85 @@ Requires Python 3.10 or newer. No third-party Python packages are required.
 ```bash
 git clone https://github.com/M3NT8L-One/hermes-governance-starter.git
 cd hermes-governance-starter
-python3 scripts/run_governance_checks.py --root examples/sample-hermes-home --out reports/demo
+python3 scripts/run_governance_checks.py \
+  --root examples/sample-hermes-home \
+  --out reports/demo
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+python3 tests/validate_repo.py
 ```
 
-You should see JSON and Markdown reports under `reports/demo/`. Review generated reports/card drafts before sharing them; they can contain finding text from your local files. Absolute root/report paths are redacted by default unless you pass `--include-absolute-paths`.
+You should see JSON and Markdown reports under `reports/demo/`. Card drafting is opt-in with `--seed-cards`. Review generated reports or drafts before sharing them; finding text can reflect local files. Absolute roots and report paths are redacted by default unless `--include-absolute-paths` is explicitly passed.
+
+## Skill stewardship quick start
+
+Bootstrap a content baseline:
+
+```bash
+python3 scripts/skill_steward.py --root . bootstrap
+```
+
+Check for a stable content change:
+
+```bash
+python3 scripts/skill_steward.py --root . check
+```
+
+After reviewing and validating the emitted exact digest:
+
+```bash
+python3 scripts/skill_steward.py --root . acknowledge \
+  --digest 'sha256:EVENT_DIGEST' \
+  --status clean \
+  --evidence 'validator:pass'
+```
+
+Use `scripts/skill_edit.py` for exact-revision, validated, backup-first changes. See `docs/skill-governance.md`.
 
 ## Reproduce the pattern in your Hermes setup
 
 1. Read `docs/setup-guide.md`.
-2. Copy or adapt the starter skills under `skills/devops/` into your Hermes skill library.
-3. Copy or adapt the policy examples under `policies/`.
-4. Run the read-only checks against a small test folder first.
-5. Point the checks at your Hermes home only after reviewing what they read and where they write reports.
-6. Wire the scripts into Hermes cron using `cron/*.example.yaml` as a template.
-7. Route medium/high findings into a Kanban board using `kanban/` templates.
-
-## Using with a real Hermes home
-
-Do **not** point this at a real Hermes home until you understand what it reads and writes. The included audit scripts are read-only except for their output directory.
-
-```bash
-python3 scripts/run_governance_checks.py \
-  --root ~/.hermes \
-  --out ~/.hermes/reports/governance-demo
-```
-
-Then wire the scripts into Hermes cron using the examples in `cron/`.
+2. Adapt the starter skills under `skills/devops/`.
+3. Adapt the examples under `policies/`.
+4. Run read-only checks against a small fixture first.
+5. Bootstrap the skill steward only after reviewing its watched and ignored paths.
+6. Configure exactly one recurring owner for the skill surface using `cron/skill-governance.example.yaml`.
+7. Keep broad ecology analysis advisory and route only durable exceptions to Kanban.
 
 ## Safety defaults
 
 This starter intentionally excludes:
 
-- credentials, tokens, OAuth files, `.env`, API keys
+- credentials, tokens, OAuth files, `.env`, and API keys
 - sessions, logs, local databases, caches, and runtime state
-- private memories or user profile content
-- project-specific business rules
-- any authority to perform irreversible or external side effects
+- private memories and user profile content
+- private paths, remotes, routes, board/profile/session/cron identifiers, and model configuration
+- project-specific business rules or live authority
+- permission to perform irreversible or external side effects
 
 Governance should make agent systems safer and more maintainable. It should not become a back door for high-risk actions.
 
-## Core pattern
+## Core patterns
 
-1. A cron runs a deterministic read-only audit.
-2. If clean, it stays silent.
-3. If findings exceed a threshold, a wake-gated triage job summarizes them.
-4. Triage creates or routes Kanban cards.
-5. Cards are inspected, fixed, reviewed, verified, and closed with evidence.
-6. Durable memory and skills stay small because reports, logs, and temporary findings do not get promoted by accident.
+### Memory and general governance
+
+```text
+read-only audit -> fail-closed wake gate -> evidence review -> optional remediation
+```
+
+### Skill governance
+
+```text
+content digest -> stable-change debounce -> deterministic validation
+  -> one review -> exact-digest acknowledgment -> quiet no-op ticks
+```
+
+A skill wake may end cleanly without source mutation, generated refresh, or a new card. Mutations are exact-revision, provenance-aware, reversible, and receipt-backed.
 
 ## Validation
 
 ```bash
+python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 tests/validate_repo.py
 ```
 
-The validator exercises the sample governance checks and scans this repository for obvious secret-like strings.
-
-See `docs/architecture.md` for the full setup.
+The test suite exercises no-op suppression, content-change wake behavior, exact acknowledgment, generated-signal exclusion, fail-closed malformed state, transactional apply/rollback, provenance protection, and output redaction. The repository validator runs sample checks and scans for obvious private or secret-like material.

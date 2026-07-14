@@ -1,17 +1,28 @@
-# Example skill governance cron pattern. Adapt paths before use.
+# Example sole-owner skill governance job. Adapt paths and schedule before use.
+# The script's final stdout JSON is the wake gate consumed by the agent job.
 
 jobs:
-  - name: "skill governance audit — local quiet"
-    schedule: "0 */6 * * *"
+  - name: "skill steward — content change driven"
+    schedule: "*/5 * * * *"
     deliver: "local"
-    no_agent: true
-    script: "scripts/skill_governance_audit.py --root ~/.hermes --out ~/.hermes/reports/skill-governance/latest"
-
-  - name: "skill governance maintenance triage — wake gated"
-    schedule: "15 */6 * * *"
-    deliver: "local"
+    script: >-
+      scripts/skill_steward.py --root ~/.hermes check
+      --debounce-seconds 600 --retry-seconds 21600
     prompt: |
-      Read the latest skill governance audit. For material findings, create Kanban cards
-      with risk tier, target path, proposed fix, reviewer requirement, and verification.
-      Do not mutate skills directly unless the card scope authorizes it.
-    skills: [skill-governance-starter, kanban-governance-starter]
+      Treat the injected steward JSON as the only trigger.
+      If wakeAgent is false, stop silently.
+      If wakeAgent is true because of a stable content change:
+      1. Review only the exact digest and relative-path diff in the event.
+      2. Run deterministic skill validation.
+      3. Check duplication, placement, stale commands, context cost, and provenance.
+      4. Prefer a clean result when no source mutation is justified.
+      5. For locally owned edits, use exact-revision transactional apply and verify rollback evidence.
+      6. Do not mutate bundled, external, generated, or unknown-provenance sources.
+      7. Acknowledge only the exact reviewed digest with concise evidence.
+      8. Create a Kanban card only for genuine multi-step or human-decision work.
+      Do not invoke generic post-turn memory or skill self-review from this governance run.
+    skills: [skill-governance-starter]
+
+# Do not add a second recurring skill audit/maintenance/triage owner.
+# Broad ecology review may run manually or as advisory analysis, but it does not mutate
+# the same surface or acknowledge steward digests.

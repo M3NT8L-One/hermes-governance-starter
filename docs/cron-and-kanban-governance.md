@@ -1,59 +1,86 @@
 # Cron and Kanban Governance
 
-Crons and Kanban boards are the maintenance layer.
+Crons and Kanban boards are maintenance tools, not ownership goals.
 
 ## Crons
 
-Crons are quiet background auditors. They run on a schedule and check for drift:
+Quiet scheduled checks can detect:
 
-- stale facts
-- duplicate memory lines
+- stale facts and duplicate memory lines
 - missing docs or indexes
 - broken wiki links
-- bloated or invalid skills
+- stable skill source changes
 - profile or bundle coverage gaps
-- repeated audit failures
+- repeated audit or state failures
 
 Most runs should stay silent. Quiet success protects the live chat path.
 
-A useful pattern is two cron jobs:
+## Choose the ownership shape by surface
 
-1. **Deterministic audit**: script-only, read-only, local report output.
-2. **Wake-gated triage**: model-assisted review only when audit findings exceed a threshold.
+### Memory and broad drift
+
+A deterministic audit plus fail-closed wake gate can be appropriate when source data changes continuously and periodic assessment is meaningful.
+
+### Skills
+
+Use one recurring content-driven steward:
+
+```text
+content manifest -> debounce -> validate -> review -> exact acknowledgment
+```
+
+Do not configure a separate recurring skill audit and recurring skill maintenance/triage agent. The sole steward may call deterministic validators during an event review.
+
+The job should wake only for:
+
+- a stable unacknowledged skill-governance content digest
+- a malformed/unreadable steward state
+- a deterministic validation or execution failure
+
+Usage counters, prompt snapshots, reports, receipts, archives, caches, and runtime state are not source changes.
 
 ## Kanban boards
 
-Kanban is the durable remediation queue. It turns an audit finding into trackable work:
+Kanban is the durable exception queue:
 
 ```text
-finding -> inspect -> classify risk -> fix/propose fix -> review -> verify -> close
+material finding -> inspect -> classify risk -> fix/propose -> review -> verify -> close
 ```
 
-Use cards when:
+Use a card when:
 
-- work has multiple steps
-- a reviewer should approve it
-- the fix may affect future agent behavior
-- the work should survive session restarts
-- evidence should be attached to the final state
+- work has multiple steps or owners
+- a human decision or approval is required
+- the fix materially affects future agent behavior
+- the work must survive session restarts
+- evidence and follow-up need durable tracking
 
-## Cron vs Kanban
+Do not create a card for every steward wake, clean review, advisory finding, or generated drift. `scripts/run_governance_checks.py` therefore makes card drafting opt-in with `--seed-cards`.
+
+## Layer responsibilities
 
 | Layer | Best at |
 |---|---|
-| Cron | noticing drift on a schedule |
-| Triage gate | deciding whether a human/agent should wake up |
-| Kanban | tracking remediation and review |
-| Reviewer | preventing bad fixes from becoming new drift |
-| Reports | proving what changed and why |
+| Deterministic script | hashing, validation, exact classifiers, receipts |
+| Steward | stable change detection, retry suppression, exact acknowledgment |
+| Reviewer | semantic correctness, overlap, placement, context cost |
+| Ecology analysis | advisory cross-skill consolidation recommendations |
+| Kanban | durable exceptions, human decisions, multi-step remediation |
+| Reports | temporary evidence proving what happened |
 
 ## Quiet-success policy
 
-A governance system should not become notification spam. The default posture should be:
-
 ```text
-clean run -> write local report, send nothing
-advisory-only run -> write local report, usually send nothing
-medium/high finding -> wake triage or create a card
-repeated failure -> escalate with the report path and exact blocker
+no content change -> wakeAgent false
+unstable content change -> wakeAgent false
+same unacknowledged digest inside retry window -> wakeAgent false
+stable new digest -> wakeAgent true once
+clean review -> exact digest acknowledged, no mutation/card required
+malformed state or report -> wakeAgent true with class-only error
 ```
+
+Governance prompts should disable generic post-turn memory/skill self-review. Otherwise a governance run can rewrite the surface that triggered it and create recursive churn.
+
+## Retiring duplicate jobs
+
+Disable duplicate schedules before enabling the steward. During migration, legacy scheduler entrypoints should exit `0` and print one stdout JSON tombstone with `wakeAgent: false`. Stderr-only or nonzero tombstones are not quiet scheduler contracts.
