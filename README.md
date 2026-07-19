@@ -11,6 +11,8 @@ This repository is intentionally generic. It demonstrates durable patterns witho
 - **Cron governance**: deterministic gates that wake reasoning only when evidence needs attention.
 - **Kanban governance**: an exception queue for genuine multi-step remediation and human decisions—not automatic card spam.
 
+Crystal living-context governance is intentionally maintained in the separate [Crystal Governance Starter](https://github.com/M3NT8L-One/crystal-governance-starter), so this repository stays focused on Hermes memory, skills, cron, and Kanban control-plane patterns.
+
 ## Mental model
 
 ```text
